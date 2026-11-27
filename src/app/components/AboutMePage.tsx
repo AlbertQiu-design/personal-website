@@ -8,7 +8,7 @@ import { ResumeMenu } from './ResumeMenu';
 import { capsuleCta } from './capsuleCta';
 import { useLensT, Lens } from './LensContext';
 import { useLanguage } from './LanguageContext';
-import profileImage from 'figma:asset/fde09790ec64109f7318444b19ec124073d2c1cb.png';
+import profileImage from 'figma:asset/fde09790ec64109f7318444b19ec124073d2c1cb.jpg';
 import westlakeLogo from 'figma:asset/419df92fffcc33117869b100bf1f0336fbd9445c.png';
 import zjuLogo from 'figma:asset/6c1e1669599ee2d50095705844305606a2ebe2d5.png';
 import asianGamesLogo from 'figma:asset/1b4b18a399d4f8d4c8001da56c2c254e307a146b.png';

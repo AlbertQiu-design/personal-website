@@ -2,16 +2,16 @@ import { motion } from 'motion/react';
 import { useLanguage } from './LanguageContext';
 import { ArrowLeft } from 'lucide-react';
 import { ProjectImage } from './ProjectImage';
-import img311 from "figma:asset/5d0cc51ab0372a92718c2f4fceb73616ea5bce93.png";
-import img321 from "figma:asset/214caea60d1ad06ba83907dc478f3bbf04eb5b44.png";
-import img331 from "figma:asset/e00e4878403bc6c89e6c2f70eeb6ba72405cece9.png";
-import img341 from "figma:asset/5963fad258b19ef4af8b2c18e3db4df8e1621a9e.png";
-import img351 from "figma:asset/5984e8ab7356e2342f29dc977fe7528fdc0ccdfc.png";
-import img361 from "figma:asset/212d5e9a32b5df406f8ab3df4c858eeee57725f6.png";
-import img371 from "figma:asset/fa967e6b9b7c9e6024dd589c7d07902d82305430.png";
-import img381 from "figma:asset/f3f61a5dd664c72988d2e83bac13082fc5eac220.png";
-import img391 from "figma:asset/9b29feff801adc265389e9dff491617586baa7e3.png";
-import img3101 from "figma:asset/982743cdeddd734c2e508fd4f0a5faaa3053cc3b.png";
+import img311 from "figma:asset/5d0cc51ab0372a92718c2f4fceb73616ea5bce93.jpg";
+import img321 from "figma:asset/214caea60d1ad06ba83907dc478f3bbf04eb5b44.jpg";
+import img331 from "figma:asset/e00e4878403bc6c89e6c2f70eeb6ba72405cece9.jpg";
+import img341 from "figma:asset/5963fad258b19ef4af8b2c18e3db4df8e1621a9e.jpg";
+import img351 from "figma:asset/5984e8ab7356e2342f29dc977fe7528fdc0ccdfc.jpg";
+import img361 from "figma:asset/212d5e9a32b5df406f8ab3df4c858eeee57725f6.jpg";
+import img371 from "figma:asset/fa967e6b9b7c9e6024dd589c7d07902d82305430.jpg";
+import img381 from "figma:asset/f3f61a5dd664c72988d2e83bac13082fc5eac220.jpg";
+import img391 from "figma:asset/9b29feff801adc265389e9dff491617586baa7e3.jpg";
+import img3101 from "figma:asset/982743cdeddd734c2e508fd4f0a5faaa3053cc3b.jpg";
 
 interface RobotHuiDetailProps {
   onNavigate?: (sectionId: string) => void;

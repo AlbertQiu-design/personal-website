@@ -1,8 +1,8 @@
 import { motion } from 'motion/react';
-import neuroDriveImage from "figma:asset/5486086f3bd8599fe969382507e2a938f1cbfbd7.png";
-import huiRobotImage from "figma:asset/5d0cc51ab0372a92718c2f4fceb73616ea5bce93.png";
-import project3Image from "figma:asset/01bff6e7095856d511866bba62dc688b3f40335a.png";
-import project4Image from "figma:asset/3b53c3ac521b779f6ab723325dd1aa64a9c376d6.png";
+import neuroDriveImage from "figma:asset/66ee4590d81c99021579070db57242a695c17d06.jpg";
+import huiRobotImage from "figma:asset/5d0cc51ab0372a92718c2f4fceb73616ea5bce93.jpg";
+import project3Image from "figma:asset/01bff6e7095856d511866bba62dc688b3f40335a.jpg";
+import project4Image from "figma:asset/3b53c3ac521b779f6ab723325dd1aa64a9c376d6.jpg";
 import { useLanguage } from './LanguageContext';
 
 interface Project {

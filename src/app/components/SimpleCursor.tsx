@@ -12,79 +12,133 @@ interface Particle {
   size: number;
 }
 
+function canUseCustomCursor(): boolean {
+  if (typeof window === 'undefined') return false;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return finePointer && !reducedMotion;
+}
+
 export function SimpleCursor() {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [mousePosition, setMousePosition] = useState({ x: -100, y: -100 });
+  const [isVisible, setIsVisible] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [particles, setParticles] = useState<Particle[]>([]);
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [enabled, setEnabled] = useState(canUseCustomCursor);
+
   const particleIdRef = useRef(0);
   const lastMousePosRef = useRef({ x: 0, y: 0 });
-  const animationFrameRef = useRef<number>();
-  const rafRef = useRef<number>();
+  const animationFrameRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const hasParticlesRef = useRef(false);
 
-  // 检测是否为触屏设备
+  // 动态响应指针类型与减少动画偏好，以及触屏输入自动降级为系统默认光标
   useEffect(() => {
-    const checkTouchDevice = () => {
-      return (
-        'ontouchstart' in window ||
-        navigator.maxTouchPoints > 0 ||
-        window.matchMedia('(pointer: coarse)').matches
-      );
+    const pointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setEnabled(pointerQuery.matches && !motionQuery.matches);
+    update();
+    pointerQuery.addEventListener('change', update);
+    motionQuery.addEventListener('change', update);
+
+    const onTouchStart = () => {
+      setEnabled(false);
+      setIsVisible(false);
     };
-    
-    setIsTouchDevice(checkTouchDevice());
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+
+    return () => {
+      pointerQuery.removeEventListener('change', update);
+      motionQuery.removeEventListener('change', update);
+      window.removeEventListener('touchstart', onTouchStart);
+    };
   }, []);
 
+  // 仅在自定义光标实际启用且已捕获鼠标位置时隐藏系统光标
   useEffect(() => {
-    // 如果是触屏设备，不添加事件监听
-    if (isTouchDevice) {
-      return;
+    if (enabled && isVisible) {
+      document.documentElement.classList.add('cursor-none');
+    } else {
+      document.documentElement.classList.remove('cursor-none');
     }
+    return () => {
+      document.documentElement.classList.remove('cursor-none');
+    };
+  }, [enabled, isVisible]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const startParticleLoop = () => {
+      if (animationFrameRef.current !== null) return;
+      const animate = () => {
+        setParticles((prev) => {
+          const next = prev
+            .map((p) => ({
+              ...p,
+              x: p.x + p.vx,
+              y: p.y + p.vy,
+              life: p.life - 0.02,
+              vx: p.vx * 0.98,
+              vy: p.vy * 0.98,
+            }))
+            .filter((p) => p.life > 0);
+          hasParticlesRef.current = next.length > 0;
+          return next;
+        });
+
+        if (hasParticlesRef.current) {
+          animationFrameRef.current = requestAnimationFrame(animate);
+        } else {
+          animationFrameRef.current = null;
+        }
+      };
+      animationFrameRef.current = requestAnimationFrame(animate);
+    };
 
     const handleMouseMove = (e: MouseEvent) => {
-      // 使用 requestAnimationFrame 优化性能
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
-      
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+
       rafRef.current = requestAnimationFrame(() => {
+        setIsVisible(true);
         setMousePosition({ x: e.clientX, y: e.clientY });
-        
-        const target = e.target as HTMLElement;
+
+        const target = e.target as HTMLElement | null;
         setIsHovering(
-          target.tagName === 'BUTTON' ||
-          target.tagName === 'A' ||
-          target.closest('button') !== null ||
-          target.closest('a') !== null ||
-          target.getAttribute('data-interactive') === 'true'
+          Boolean(
+            target &&
+              (target.tagName === 'BUTTON' ||
+                target.tagName === 'A' ||
+                target.closest('button') !== null ||
+                target.closest('a') !== null ||
+                target.closest('[data-interactive="true"]') !== null),
+          ),
         );
 
-        // 计算移动距离
         const dx = e.clientX - lastMousePosRef.current.x;
         const dy = e.clientY - lastMousePosRef.current.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
 
-        // 鼠标移动时生成粒子 - 减少粒子数量提升性能
-        if (distance > 10) { // 从5增加到10，减少粒子生成频率
-          const numParticles = Math.min(Math.floor(distance / 15), 2); // 减少粒子数量
-          
+        if (distance > 12 && distance < 300) {
+          const numParticles = Math.min(Math.floor(distance / 18), 2);
+          const created: Particle[] = [];
           for (let i = 0; i < numParticles; i++) {
             const t = i / numParticles;
-            const px = lastMousePosRef.current.x + dx * t;
-            const py = lastMousePosRef.current.y + dy * t;
-            
-            const newParticle: Particle = {
+            created.push({
               id: particleIdRef.current++,
-              x: px,
-              y: py,
-              vx: (Math.random() - 0.5) * 1.5,
-              vy: (Math.random() - 0.5) * 1.5,
+              x: lastMousePosRef.current.x + dx * t,
+              y: lastMousePosRef.current.y + dy * t,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: (Math.random() - 0.5) * 1.4,
               life: 1,
               maxLife: 1,
               size: Math.random() * 4 + 2,
-            };
-            
-            setParticles(prev => [...prev, newParticle].slice(-30)); // 从50减少到30
+            });
+          }
+          if (created.length > 0) {
+            hasParticlesRef.current = true;
+            setParticles((prev) => [...prev, ...created].slice(-24));
+            startParticleLoop();
           }
         }
 
@@ -92,57 +146,28 @@ export function SimpleCursor() {
       });
     };
 
+    const handleMouseLeave = () => setIsVisible(false);
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    document.addEventListener('mouseleave', handleMouseLeave);
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, [isTouchDevice]);
-
-  // 动画循环更新粒子
-  useEffect(() => {
-    // 如果是触屏设备，不启动动画循环
-    if (isTouchDevice) {
-      return;
-    }
-
-    const animate = () => {
-      setParticles(prev => {
-        return prev
-          .map(p => ({
-            ...p,
-            x: p.x + p.vx,
-            y: p.y + p.vy,
-            life: p.life - 0.015,
-            vx: p.vx * 0.98,
-            vy: p.vy * 0.98,
-          }))
-          .filter(p => p.life > 0);
-      });
-      
-      animationFrameRef.current = requestAnimationFrame(animate);
-    };
-
-    animationFrameRef.current = requestAnimationFrame(animate);
-    
-    return () => {
-      if (animationFrameRef.current) {
+      document.removeEventListener('mouseleave', handleMouseLeave);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
       }
     };
-  }, [isTouchDevice]);
+  }, [enabled]);
 
-  // 如果是触屏设备，不渲染光标
-  if (isTouchDevice) {
+  if (!enabled || !isVisible) {
     return null;
   }
 
   return (
     <>
-      {/* 粒子效果 */}
-      {particles.map(particle => (
+      {particles.map((particle) => (
         <div
           key={particle.id}
           className="fixed rounded-full pointer-events-none z-[9998] mix-blend-difference"
@@ -158,7 +183,6 @@ export function SimpleCursor() {
         />
       ))}
 
-      {/* 主光标 */}
       <motion.div
         className="fixed top-0 left-0 w-12 h-12 rounded-full border-2 border-white pointer-events-none z-[9999] mix-blend-difference"
         style={{ willChange: 'transform' }}
@@ -175,11 +199,10 @@ export function SimpleCursor() {
             type: 'spring',
             stiffness: 400,
             damping: 30,
-          }
+          },
         }}
       />
 
-      {/* 内部光点 */}
       <motion.div
         className="fixed top-0 left-0 w-2 h-2 rounded-full pointer-events-none z-[10000] mix-blend-difference"
         style={{

@@ -4,25 +4,38 @@ import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
-
 function figmaAssetResolver() {
   return {
     name: 'figma-asset-resolver',
     resolveId(id) {
       if (id.startsWith('figma:asset/')) {
         const filename = id.replace('figma:asset/', '')
-        return path.resolve(__dirname, 'src/assets', filename)
+        const exact = path.resolve(__dirname, 'src/assets', filename)
+        if (fs.existsSync(exact)) return exact
+        // Fallback if a large PNG was converted to optimized JPG
+        if (filename.endsWith('.png')) {
+          const jpg = path.resolve(__dirname, 'src/assets', filename.replace(/\.png$/, '.jpg'))
+          if (fs.existsSync(jpg)) return jpg
+        }
+        return exact
       }
     },
   }
 }
 
 function inlineEntryForLocalFile() {
+  let shouldInline = false
   return {
     name: 'inline-entry-for-local-file',
-    apply: 'build',
-    enforce: 'post',
-    generateBundle(_options, bundle) {
+    apply: 'build' as const,
+    enforce: 'post' as const,
+    configResolved(config: { base: string }) {
+      // Only inline entry script for relative local-file builds (./).
+      // Root-base builds (e.g. GitHub Pages --base /) keep external hashed chunks for caching.
+      shouldInline = config.base === './'
+    },
+    generateBundle(_options: unknown, bundle: Record<string, any>) {
+      if (!shouldInline) return
       const htmlFile = bundle['index.html']
       if (!htmlFile || htmlFile.type !== 'asset') return
       let html = htmlFile.source.toString()
@@ -46,6 +59,7 @@ function inlineEntryForLocalFile() {
       delete bundle[scriptKey]
     },
     writeBundle() {
+      if (!shouldInline) return
       const htmlPath = path.resolve(__dirname, 'dist/index.html')
       const html = fs.readFileSync(htmlPath, 'utf8')
       const openTag = '<script type="module">'
@@ -65,8 +79,6 @@ export default defineConfig({
   base: './',
   plugins: [
     figmaAssetResolver(),
-    // The React and Tailwind plugins are both required for Make, even if
-    // Tailwind is not being actively used – do not remove them
     react(),
     tailwindcss(),
     inlineEntryForLocalFile(),

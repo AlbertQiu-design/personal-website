@@ -2,15 +2,15 @@ import { motion } from 'motion/react';
 import { useLanguage } from './LanguageContext';
 import { ArrowLeft } from 'lucide-react';
 import { ProjectImage } from './ProjectImage';
-import heroImage from 'figma:asset/01bff6e7095856d511866bba62dc688b3f40335a.png';
-import researchImage from 'figma:asset/58029ff6e11e4ba048c90a575e8428900f8c2a02.png';
-import interviewImage from 'figma:asset/6ae79a7f8410481bdfab93d193b15472bcce8a24.png';
-import userFlowImage from 'figma:asset/21481aaaee8cb1cb8ba3bbf0a30531efd29a7da2.png';
-import technologyImage from 'figma:asset/35ccba5a2f82c46928a7487440af7394625811de.png';
-import personaImage from 'figma:asset/c882150babd329a9536314cb0ecf3b5af83d5988.png';
-import designProcessImage from 'figma:asset/6e2bfd84ebcbe0e6089f50720ba2441c8b50cd9a.png';
-import prototypeImage from 'figma:asset/821df6e85fcca1cb3c4a9fb2b2447bfc2f59de22.png';
-import uiFeedbackImage from 'figma:asset/0026aba19c30624b47b1c08ed16f7de4430a30c9.png';
+import heroImage from 'figma:asset/01bff6e7095856d511866bba62dc688b3f40335a.jpg';
+import researchImage from 'figma:asset/58029ff6e11e4ba048c90a575e8428900f8c2a02.jpg';
+import interviewImage from 'figma:asset/6ae79a7f8410481bdfab93d193b15472bcce8a24.jpg';
+import userFlowImage from 'figma:asset/21481aaaee8cb1cb8ba3bbf0a30531efd29a7da2.jpg';
+import technologyImage from 'figma:asset/35ccba5a2f82c46928a7487440af7394625811de.jpg';
+import personaImage from 'figma:asset/c882150babd329a9536314cb0ecf3b5af83d5988.jpg';
+import designProcessImage from 'figma:asset/6e2bfd84ebcbe0e6089f50720ba2441c8b50cd9a.jpg';
+import prototypeImage from 'figma:asset/821df6e85fcca1cb3c4a9fb2b2447bfc2f59de22.jpg';
+import uiFeedbackImage from 'figma:asset/0026aba19c30624b47b1c08ed16f7de4430a30c9.jpg';
 
 interface StrideGuardDetailProps {
   onNavigate?: (sectionId: string) => void;

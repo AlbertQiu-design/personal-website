@@ -46,7 +46,8 @@ export function LensDropdown() {
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <button
-          className="group inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/20 bg-white/5 text-white/80 hover:text-white hover:bg-white/10 transition-colors outline-none"
+          type="button"
+          className="group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-white/20 bg-white/10 text-white/80 hover:text-white hover:bg-white/20 transition-colors outline-none"
           data-interactive="true"
           aria-label={t('nav.lens')}
         >
@@ -59,7 +60,7 @@ export function LensDropdown() {
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-[60] w-64 rounded-2xl border border-white/10 bg-zinc-950/95 backdrop-blur-md p-2 shadow-2xl shadow-black/60"
+          className="z-[70] w-64 rounded-2xl border border-white/10 bg-zinc-950/95 backdrop-blur-md p-2 shadow-2xl shadow-black/60"
         >
           <DropdownMenu.Label className="px-3 pt-1.5 pb-2 font-meta text-[11px] uppercase tracking-[0.2em] text-white/40">
             {t('nav.lens')}

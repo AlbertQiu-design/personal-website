@@ -7,16 +7,68 @@ import { ProjectDetail } from "./components/ProjectDetail";
 import { AboutMePage } from "./components/AboutMePage";
 import { ContactPage } from "./components/ContactPage";
 import { StudentFooter } from "./components/StudentFooter";
-import { PageLoader } from "./components/PageLoader";
 import { Toaster } from "./components/ui/sonner";
 import { LanguageProvider } from "./components/LanguageContext";
 import { AnimatePresence, motion } from "motion/react";
 import { DocumentMeta } from "./components/DocumentMeta";
-import { LensProvider, useLens, Lens } from "./components/LensContext";
-import { LensIntro } from "./components/LensIntro";
+import {
+  LensProvider,
+  useLens,
+  Lens,
+  readLensFromUrl,
+} from "./components/LensContext";
 
-// 加载条仍可按会话跳过；选择层每次完整加载都出现。
-// 选中身份后只在当前文档里关掉，站内跳转不会再弹出，直到下一次刷新。
+type PageKey = "home" | "project" | "about-me" | "contact-page";
+
+interface RouteState {
+  page: PageKey;
+  projectId: string;
+}
+
+const VALID_PROJECTS = new Set([
+  "mochi",
+  "vanta",
+  "careeredu",
+  "neurodrive",
+  "hui",
+  "project3",
+  "project4",
+]);
+
+function parseHashRoute(): RouteState {
+  try {
+    const rawHash = window.location.hash.replace(/^#/, "");
+    const [rawPath = "/"] = rawHash.split("?");
+    const path = rawPath.replace(/\/+$/, "") || "/";
+    if (path === "/about") return { page: "about-me", projectId: "" };
+    if (path === "/contact") return { page: "contact-page", projectId: "" };
+    if (path.startsWith("/project/")) {
+      const id = decodeURIComponent(path.slice("/project/".length));
+      if (VALID_PROJECTS.has(id)) {
+        return { page: "project", projectId: id };
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { page: "home", projectId: "" };
+}
+
+function buildHashUrl(route: RouteState, lens: Lens): string {
+  let path = "/";
+  if (route.page === "about-me") path = "/about";
+  else if (route.page === "contact-page") path = "/contact";
+  else if (route.page === "project" && route.projectId) {
+    path = `/project/${encodeURIComponent(route.projectId)}`;
+  }
+  const params = new URLSearchParams();
+  if (lens !== "all") params.set("lens", lens);
+  const qs = params.toString();
+  return `#${path}${qs ? `?${qs}` : ""}`;
+}
+
+// 同一会话内选过一次岗位后，刷新不再重复弹出开屏；想切换视角可直接点击顶栏菜单。
+// 从主域名首次进入时保留开屏三岗位分流；从定制简历深链（?lens= 或单项目链接）进入时直接直达目标内容。
 const SPLASH_KEY = "aq_splash_seen";
 const hasSeenSplash = () => {
   try {
@@ -34,35 +86,68 @@ const markSplashSeen = () => {
 };
 
 function AppContent() {
-  const [skipIntro] = useState(hasSeenSplash);
-  const [isLoading, setIsLoading] = useState(!skipIntro);
-  // 不读取 aq_splash_seen：刷新会重建文档，选择层必须重新出现。
-  const [showSplash, setShowSplash] = useState(true);
-  const [currentPage, setCurrentPage] = useState<
-    "home" | "project" | "about-me" | "contact-page"
-  >("home");
-  const [currentProject, setCurrentProject] =
-    useState<string>("");
-  const [pendingScroll, setPendingScroll] =
-    useState<string>("");
-  const { setLens } = useLens();
-  // 选择身份后的全屏介绍（每个会话只在选择时出现一次）
-  const [introLens, setIntroLens] = useState<Exclude<Lens, "all"> | null>(null);
-  const closeIntro = useCallback(() => setIntroLens(null), []);
+  const initialRoute = parseHashRoute();
+  const hasDeepLink =
+    initialRoute.page !== "home" || readLensFromUrl() !== null;
 
-  const handleLoadComplete = useCallback(() => {
-    setIsLoading(false);
-  }, []);
+  const [showSplash, setShowSplash] = useState(
+    () => !hasDeepLink && !hasSeenSplash(),
+  );
+  const [currentPage, setCurrentPage] = useState<PageKey>(initialRoute.page);
+  const [currentProject, setCurrentProject] = useState<string>(
+    initialRoute.projectId,
+  );
+  const [pendingScroll, setPendingScroll] = useState<string>("");
+  const { lens, setLens } = useLens();
 
-  // 滚动到顶部当页面切换时
+  const pushRoute = useCallback(
+    (next: RouteState, nextLens: Lens = lens) => {
+      setCurrentPage(next.page);
+      setCurrentProject(next.projectId);
+      try {
+        const nextHash = buildHashUrl(next, nextLens);
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(
+            null,
+            "",
+            `${window.location.pathname}${window.location.search}${nextHash}`,
+          );
+        }
+      } catch {
+        /* ignore */
+      }
+    },
+    [lens],
+  );
+
+  // 监听浏览器前进 / 后退
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const next = parseHashRoute();
+      setCurrentPage(next.page);
+      setCurrentProject(next.projectId);
+      const urlLens = readLensFromUrl();
+      if (urlLens) {
+        setLens(urlLens);
+      }
+      if (next.page !== "home" || urlLens) {
+        setShowSplash(false);
+      }
+    };
+    window.addEventListener("hashchange", syncFromLocation);
+    window.addEventListener("popstate", syncFromLocation);
+    return () => {
+      window.removeEventListener("hashchange", syncFromLocation);
+      window.removeEventListener("popstate", syncFromLocation);
+    };
+  }, [setLens]);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentPage, currentProject]);
 
-  // 处理待定的滚动
   useEffect(() => {
     if (pendingScroll && currentPage === "home") {
-      // 等待页面渲染完成
       setTimeout(() => {
         const element = document.getElementById(pendingScroll);
         if (element) {
@@ -74,155 +159,130 @@ function AppContent() {
   }, [pendingScroll, currentPage]);
 
   const handleProjectClick = (projectId: string) => {
-    setCurrentProject(projectId);
-    setCurrentPage("project");
-    window.scrollTo(0, 0); // 滚动到顶部
+    pushRoute({ page: "project", projectId });
+    window.scrollTo(0, 0);
   };
 
   const handleBackToHome = () => {
     markSplashSeen();
-    setCurrentPage("home");
-    setCurrentProject("");
-    window.scrollTo(0, 0); // 总是滚动到顶部
+    pushRoute({ page: "home", projectId: "" });
+    window.scrollTo(0, 0);
   };
 
-  const handleEnterSite = (lens: Lens) => {
+  const handleEnterSite = (chosenLens: Lens) => {
     markSplashSeen();
     setShowSplash(false);
-    setLens(lens);
-    if (lens !== "all") setIntroLens(lens);
-    setCurrentPage("home");
+    setLens(chosenLens);
+    pushRoute({ page: "home", projectId: "" }, chosenLens);
   };
 
   const handleNavigateToSection = (sectionId: string) => {
-    // 如果点击的是 About，跳转到 AboutMePage
     if (sectionId === "about") {
       markSplashSeen();
-      setCurrentPage("about-me");
-      setCurrentProject("");
+      pushRoute({ page: "about-me", projectId: "" });
       return;
     }
 
-    // 如果点击的是 Contact，跳转到 ContactPage
     if (sectionId === "contact") {
       markSplashSeen();
-      setCurrentPage("contact-page");
-      setCurrentProject("");
+      pushRoute({ page: "contact-page", projectId: "" });
       return;
     }
 
     if (currentPage === "home") {
-      // 已经在 home 页面，直接滚动
       const element = document.getElementById(sectionId);
       if (element) {
         element.scrollIntoView({ behavior: "smooth" });
       }
     } else {
-      // 从其他页面（project、about-me 或 contact-page）导航到 home 的某个部分
       setPendingScroll(sectionId);
-      setCurrentPage("home");
-      setCurrentProject(""); // 确保清除当前项目状态
+      pushRoute({ page: "home", projectId: "" });
     }
   };
 
   const handleNavigateToAboutPage = () => {
-    setCurrentPage("about-me");
-    setCurrentProject("");
+    pushRoute({ page: "about-me", projectId: "" });
   };
 
   const handleNavigateToContactPage = () => {
-    setCurrentPage("contact-page");
-    setCurrentProject("");
+    pushRoute({ page: "contact-page", projectId: "" });
   };
 
   return (
-    <>
-      <div className="min-h-screen cursor-none bg-black">
-        <SimpleCursor />
-        <StudentHeader
-          onLogoClick={handleBackToHome}
-          onNavigate={handleNavigateToSection}
-          isHomePage={
-            currentPage === "home" ||
-            currentPage === "contact-page"
-          }
-          currentPage={currentPage}
-        />
+    <div className="min-h-screen bg-black">
+      <SimpleCursor />
+      <StudentHeader
+        onLogoClick={handleBackToHome}
+        onNavigate={handleNavigateToSection}
+        isHomePage={
+          currentPage === "home" || currentPage === "contact-page"
+        }
+        currentPage={currentPage}
+      />
 
-        <AnimatePresence mode="wait">
-          {currentPage === "home" ? (
-            <motion.div
-              key="home"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-            >
-              <HomePage
-                onProjectClick={handleProjectClick}
-                onNavigateToAbout={handleNavigateToAboutPage}
-                onNavigateToContact={
-                  handleNavigateToContactPage
-                }
-              />
-            </motion.div>
-          ) : currentPage === "about-me" ? (
-            <motion.div
-              key="about-me"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-            >
-              <AboutMePage
-                onNavigateToContact={
-                  handleNavigateToContactPage
-                }
-              />
-            </motion.div>
-          ) : currentPage === "contact-page" ? (
-            <motion.div
-              key="contact-page"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-            >
-              <ContactPage />
-            </motion.div>
-          ) : currentPage === "project" ? (
-            <motion.div
-              key="project"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-            >
-              <ProjectDetail
-                projectId={currentProject}
-                onProjectClick={handleProjectClick}
-                onLogoClick={handleBackToHome}
-                onNavigate={handleNavigateToSection}
-              />
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+      <AnimatePresence mode="wait">
+        {currentPage === "home" ? (
+          <motion.div
+            key="home"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+          >
+            <HomePage
+              onProjectClick={handleProjectClick}
+              onNavigateToAbout={handleNavigateToAboutPage}
+              onNavigateToContact={handleNavigateToContactPage}
+            />
+          </motion.div>
+        ) : currentPage === "about-me" ? (
+          <motion.div
+            key="about-me"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+          >
+            <AboutMePage
+              onNavigateToContact={handleNavigateToContactPage}
+            />
+          </motion.div>
+        ) : currentPage === "contact-page" ? (
+          <motion.div
+            key="contact-page"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+          >
+            <ContactPage />
+          </motion.div>
+        ) : currentPage === "project" ? (
+          <motion.div
+            key={`project-${currentProject}`}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+          >
+            <ProjectDetail
+              projectId={currentProject}
+              onProjectClick={handleProjectClick}
+              onLogoClick={handleBackToHome}
+              onNavigate={handleNavigateToSection}
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
-        <StudentFooter onNavigate={handleNavigateToSection} />
-        <AnimatePresence>
-          {introLens && (
-            <LensIntro key="lens-intro" lens={introLens} onDone={closeIntro} />
-          )}
-        </AnimatePresence>
-        {showSplash && <SplashScreen onEnter={handleEnterSite} />}
-        <Toaster />
-      </div>
-      {isLoading && <PageLoader onLoadComplete={handleLoadComplete} />}
-    </>
+      <StudentFooter onNavigate={handleNavigateToSection} />
+      {showSplash && <SplashScreen onEnter={handleEnterSite} />}
+      <Toaster />
+    </div>
   );
 }
+
 export default function App() {
-  // 单一 LanguageProvider：开屏 → 首页切换时不会重置语言
   return (
     <LanguageProvider>
       <LensProvider>

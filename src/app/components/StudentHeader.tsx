@@ -1,7 +1,8 @@
-import { motion } from 'motion/react';
+import { motion, useScroll, useSpring } from 'motion/react';
 import { Menu, X, Globe } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useLanguage } from './LanguageContext';
+import { LensDropdown } from './LensSwitch';
 
 interface StudentHeaderProps {
   onLogoClick?: () => void;
@@ -14,6 +15,9 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('');
   const { language, setLanguage, t } = useLanguage();
+
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   const navItems = [
     { labelKey: 'nav.work', id: 'works' },
@@ -28,7 +32,6 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
     setIsMenuOpen(false);
   };
 
-  // 显示导航菜单的条件：在首页、项目详情页、About Me 页面或 Contact 页面
   const showNav = isHomePage || currentPage === 'project' || currentPage === 'about-me' || currentPage === 'contact-page';
 
   const handleLogoClick = () => {
@@ -37,9 +40,7 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
     }
   };
 
-  // 检测当前页面和滚动位置，高亮对应的导航项
   useEffect(() => {
-    // 根据当前页面设置高亮
     if (currentPage === 'about-me') {
       setActiveSection('about');
       return;
@@ -48,14 +49,10 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
       setActiveSection('contact');
       return;
     }
-    
-    // 在项目详情页时，高亮 works
     if (currentPage === 'project') {
       setActiveSection('works');
       return;
     }
-    
-    // 在首页时，根据滚动位置设置高亮
     if (currentPage !== 'home') {
       setActiveSection('');
       return;
@@ -63,7 +60,7 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
 
     const handleScroll = () => {
       const sections = ['works', 'about', 'contact'];
-      const scrollPosition = window.scrollY + 200; // 添加偏移量
+      const scrollPosition = window.scrollY + 200;
 
       for (const sectionId of sections) {
         const element = document.getElementById(sectionId);
@@ -75,15 +72,14 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
           }
         }
       }
-      
-      // 如果在最顶部，默认高亮 works
+
       if (window.scrollY < 200) {
         setActiveSection('works');
       }
     };
 
-    handleScroll(); // 初始检查
-    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentPage]);
 
@@ -93,10 +89,10 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
 
   return (
     <motion.header
-      className="fixed top-0 left-0 right-0 z-50 bg-black/50 backdrop-blur-sm border-b border-white/10"
+      className="fixed top-0 left-0 right-0 z-50 bg-black/65 backdrop-blur-md border-b border-white/10"
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
     >
       <nav className="container mx-auto px-6 py-5">
         <div className="flex items-center justify-between">
@@ -104,16 +100,17 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
           <motion.button
             onClick={handleLogoClick}
             className="text-white text-3xl cursor-pointer bg-transparent border-0 p-0 font-bold tracking-wider"
-            whileHover={{ scale: 1.05 }}
+            whileHover={{ scale: 1.04 }}
             data-interactive="true"
           >
-            <span className="font-bold not-italic no-underline text-[24px] text-[rgb(255,255,0)]">{language === 'zh' ? '邱皓惟' : 'Albert  Qiu'}</span>
+            <span className="font-bold not-italic no-underline text-[24px] text-[#DBFE02]">
+              {language === 'zh' ? '邱皓惟' : 'Albert Qiu'}
+            </span>
           </motion.button>
 
           {/* 中间：导航菜单 */}
           {showNav && (
             <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center justify-center">
-              {/* 导航菜单项 - 整体边框容器 */}
               <div className="flex items-center gap-1 overflow-hidden rounded-full border border-white/20 bg-white/5 p-1">
                 {navItems.map((item) => {
                   const isActive = activeSection === item.id;
@@ -122,15 +119,20 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
                       key={item.id}
                       type="button"
                       onClick={() => handleNavClick(item.id)}
-                      className={`rounded-full px-4 py-2 text-lg font-semibold transition-colors ${
-                        isActive
-                          ? 'bg-[#DBFE02] text-black'
-                          : 'text-white/60 hover:text-white/90'
+                      className={`relative rounded-full px-4 py-2 text-lg font-semibold transition-colors ${
+                        isActive ? 'text-black' : 'text-white/60 hover:text-white/90'
                       }`}
                       data-interactive="true"
                       aria-current={isActive ? 'page' : undefined}
                     >
-                      {t(item.labelKey)}
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-pill"
+                          className="absolute inset-0 rounded-full bg-[#DBFE02]"
+                          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                        />
+                      )}
+                      <span className="relative z-10">{t(item.labelKey)}</span>
                     </button>
                   );
                 })}
@@ -138,10 +140,10 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
             </div>
           )}
 
-          {/* 右侧：语言切换 */}
+          {/* 右侧：视角切换 + 语言切换 */}
           {showNav && (
-            <div className="hidden md:flex items-center gap-3">
-              {/* 语言切换按钮 */}
+            <div className="hidden md:flex items-center gap-2.5">
+              <LensDropdown />
               <motion.button
                 onClick={toggleLanguage}
                 className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white/80 hover:text-white border border-white/20"
@@ -163,6 +165,7 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
               className="md:hidden text-white"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               data-interactive="true"
+              aria-label="Toggle navigation menu"
             >
               {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -176,11 +179,7 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
           >
-            {[
-              { labelKey: 'nav.work', id: 'works' },
-              { labelKey: 'nav.about', id: 'about' },
-              { labelKey: 'nav.contact', id: 'contact' },
-            ].map((item) => (
+            {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleNavClick(item.id)}
@@ -194,18 +193,28 @@ export function StudentHeader({ onLogoClick, onNavigate, isHomePage = false, cur
                 {t(item.labelKey)}
               </button>
             ))}
-            <button
-              onClick={toggleLanguage}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/20 text-white/80"
-              data-interactive="true"
-              aria-label="Toggle language"
-            >
-              <Globe size={16} />
-              {language === 'en' ? '中文' : 'English'}
-            </button>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <LensDropdown />
+              <button
+                onClick={toggleLanguage}
+                className="flex items-center gap-2 px-4 py-2 rounded-full border border-white/20 text-white/80"
+                data-interactive="true"
+                aria-label="Toggle language"
+              >
+                <Globe size={16} />
+                {language === 'en' ? '中文' : 'English'}
+              </button>
+            </div>
           </motion.div>
         )}
       </nav>
+
+      {/* 顶部滚动阅读进度激光条 */}
+      <motion.div
+        aria-hidden="true"
+        className="h-[2px] w-full origin-left bg-gradient-to-r from-[#DBFE02] via-emerald-300 to-cyan-300"
+        style={{ scaleX }}
+      />
     </motion.header>
   );
 }

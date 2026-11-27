@@ -3,15 +3,15 @@ import { useLanguage } from './LanguageContext';
 import { AwardCertificates } from './AwardCertificates';
 import { ArrowLeft } from 'lucide-react';
 import { ProjectImage } from './ProjectImage';
-import img111 from "figma:asset/7dcf889bfcaba602b9933dab8685915e58d70c3d.png";
-import img121 from "figma:asset/8d2c01c55413f825d7ff53bb5ad9828cce5731d8.png";
-import img131 from "figma:asset/57eaecd30a593864617aaa9994b0f6f885ea4197.png";
-import img141 from "figma:asset/6128c390db4727ba296b11c98551eb62d3c28a55.png";
-import img151 from "figma:asset/db9b5de0973b668b96dc67eddd3a20e847b62868.png";
-import img161 from "figma:asset/5614a35f4b4af564018c9166de419bf4e9100055.png";
-import img171 from "figma:asset/ea8631120c606319bef90e3f6633caf138a989ef.png";
-import img181 from "figma:asset/a4df28fa46092aaa6407cc22a69ec86eddd9236b.png";
-import img191 from "figma:asset/929072d8d2ea85418ff8688e59bc0d2530bdcd25.png";
+import img111 from "figma:asset/7dcf889bfcaba602b9933dab8685915e58d70c3d.jpg";
+import img121 from "figma:asset/8d2c01c55413f825d7ff53bb5ad9828cce5731d8.jpg";
+import img131 from "figma:asset/57eaecd30a593864617aaa9994b0f6f885ea4197.jpg";
+import img141 from "figma:asset/6128c390db4727ba296b11c98551eb62d3c28a55.jpg";
+import img151 from "figma:asset/db9b5de0973b668b96dc67eddd3a20e847b62868.jpg";
+import img161 from "figma:asset/5614a35f4b4af564018c9166de419bf4e9100055.jpg";
+import img171 from "figma:asset/ea8631120c606319bef90e3f6633caf138a989ef.jpg";
+import img181 from "figma:asset/a4df28fa46092aaa6407cc22a69ec86eddd9236b.jpg";
+import img191 from "figma:asset/929072d8d2ea85418ff8688e59bc0d2530bdcd25.jpg";
 
 interface NeuroDriveDetailProps {
   onNavigate?: (sectionId: string) => void;

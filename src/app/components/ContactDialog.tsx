@@ -1,4 +1,4 @@
-import * as DialogPrimitive from '@radix-ui/react-dialog@1.1.6';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import img1 from "figma:asset/e972d80191832bca2ed73812be0c4911fdb526e8.png";
 import { useLanguage } from './LanguageContext';
