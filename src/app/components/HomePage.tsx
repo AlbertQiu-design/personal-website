@@ -15,6 +15,8 @@ import { ResumeMenu } from "./ResumeMenu";
 import { capsuleCta } from "./capsuleCta";
 import { SpotlightCard } from "./SpotlightCard";
 import { CountUpMetric } from "./CountUpMetric";
+import { ScrollNarrative } from "./ScrollNarrative";
+import { KineticMarquee } from "./KineticMarquee";
 import { ArrowDown, ArrowUpRight, ChevronDown, ExternalLink } from "lucide-react";
 
 interface Foundation {
@@ -155,6 +157,10 @@ export function HomePage({ onProjectClick, onNavigateToAbout, onNavigateToContac
           </dl>
         </div>
       </section>
+
+      {/* 双向滚动驱动 2D 字体丝带 + 4 幕 Sticky 2D 矢量滚动叙事剧场 */}
+      <KineticMarquee />
+      <ScrollNarrative />
 
       <div id="works">
         {/* Solutions in Practice — 3D Spotlight Cards */}

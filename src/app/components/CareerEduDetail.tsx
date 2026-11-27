@@ -1,4 +1,5 @@
-import { motion } from 'motion/react';
+import { useRef } from 'react';
+import { motion, useScroll, useSpring } from 'motion/react';
 import { ExternalLink, Layers, Sparkles, TrendingUp, Workflow } from 'lucide-react';
 import { SolutionCaseDetail } from './SolutionCaseDetail';
 import { useLanguage } from './LanguageContext';
@@ -15,8 +16,15 @@ interface CareerEduDetailProps {
 }
 
 function AcademyWalkthrough() {
+  const timelineRef = useRef<HTMLDivElement>(null);
   const { language } = useLanguage();
   const isZh = language === 'zh';
+
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 75%', 'end 65%'],
+  });
+  const spineScale = useSpring(scrollYProgress, { stiffness: 140, damping: 28 });
 
   const briefCards = [
     {
@@ -150,33 +158,51 @@ function AcademyWalkthrough() {
         </div>
       </SpotlightCard>
 
-      {/* 4 段带 Action Title 引导的交互演示视频 */}
-      <div className="flex flex-col gap-8 md:gap-10">
-        {steps.map((item, idx) => (
-          <motion.div
-            key={item.step}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.45, delay: idx * 0.05 }}
-            className="rounded-3xl border border-white/10 bg-zinc-950/70 p-4 md:p-6"
-          >
-            <div className="mb-4 flex flex-col gap-1.5 md:flex-row md:items-baseline md:justify-between">
-              <div className="flex items-baseline gap-3">
-                <span className="font-meta text-xs font-semibold text-[#DBFE02]">{item.step}</span>
-                <h4 className="text-lg font-semibold text-white md:text-xl">{item.title}</h4>
+      {/* 4 段带 2D 滚动绘制主轴与剪裁揭示动画的交互演示流 */}
+      <div ref={timelineRef} className="relative pl-6 md:pl-12">
+        {/* 左侧背景轨道 + 滚动绘制荧光绿进度轴 */}
+        <div className="absolute left-2 md:left-4 top-4 bottom-4 w-[2px] bg-white/10" aria-hidden="true" />
+        <motion.div
+          aria-hidden="true"
+          className="absolute left-2 md:left-4 top-4 bottom-4 w-[2px] origin-top bg-gradient-to-b from-[#DBFE02] via-emerald-300 to-cyan-300"
+          style={{ scaleY: spineScale }}
+        />
+
+        <div className="flex flex-col gap-8 md:gap-12">
+          {steps.map((item) => (
+            <motion.div
+              key={item.step}
+              initial={{ opacity: 0, x: 24, clipPath: 'inset(0% 0% 10% 0% round 24px)' }}
+              whileInView={{ opacity: 1, x: 0, clipPath: 'inset(0% 0% 0% 0% round 24px)' }}
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="relative rounded-3xl border border-white/10 bg-zinc-950/75 p-4 md:p-6"
+            >
+              {/* 左侧轨道发光节点 */}
+              <span
+                aria-hidden="true"
+                className="absolute -left-[23px] md:-left-[39px] top-7 flex h-4 w-4 items-center justify-center rounded-full border-2 border-[#DBFE02] bg-black shadow-[0_0_12px_rgba(219,254,2,0.65)]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#DBFE02]" />
+              </span>
+
+              <div className="mb-3 flex flex-col gap-1.5 md:flex-row md:items-baseline md:justify-between">
+                <div className="flex items-baseline gap-3">
+                  <span className="font-meta text-xs font-semibold text-[#DBFE02]">{item.step}</span>
+                  <h4 className="text-lg font-semibold text-white md:text-xl">{item.title}</h4>
+                </div>
               </div>
-            </div>
-            <p className="mb-4 text-sm text-white/60 md:text-base">{item.desc}</p>
-            <video
-              src={item.src}
-              className="w-full rounded-2xl bg-black border border-white/10"
-              controls
-              playsInline
-              preload="metadata"
-            />
-          </motion.div>
-        ))}
+              <p className="mb-4 text-sm text-white/60 md:text-base">{item.desc}</p>
+              <video
+                src={item.src}
+                className="w-full rounded-2xl bg-black border border-white/10"
+                controls
+                playsInline
+                preload="metadata"
+              />
+            </motion.div>
+          ))}
+        </div>
       </div>
     </div>
   );
